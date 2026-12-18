@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>海加尔峰团本机制小游戏</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="arcade-shell">
+    <div id="game-frame">
+      <!-- Fullscreen 16:9 Pixel-Art Arena -->
+      <canvas id="scene3d" width="1280" height="720"></canvas>
+      <canvas id="gameCanvas" width="1280" height="720"></canvas>
+
+      <!-- Minimal Floating In-Game HUD -->
+      <div id="battleHud" class="hidden">
+        <!-- Top-Left: Clean WoW Player Health Bar + Score -->
+        <div class="hud-top-left">
+          <div class="player-unit-frame" id="playerHpFrame">
+            <div class="puf-crest" id="playerCrest" title="海加尔勇士">🔮</div>
+            <div class="puf-body">
+              <div class="puf-top">
+                <span class="puf-name" id="playerNameLabel">★ 你 · 术士(远程)</span>
+                <span class="puf-pct" id="playerHpPct">100%</span>
+              </div>
+              <div class="puf-track">
+                <div class="puf-trail" id="playerHpTrail" style="width:100%"></div>
+                <div class="puf-fill" id="playerHpFill" style="width:100%"></div>
+                <span class="puf-nums" id="playerHpText">12,000 / 12,000</span>
+              </div>
+            </div>
+          </div>
+          <div class="score-row">
+            <span class="score-label">得分</span>
+            <strong id="hudScore">0</strong>
+          </div>
+        </div>
+
+        <!-- Top-Center: ONLY Boss Name, Phase & HP Bar -->
+        <div class="hud-top-center">
+          <div class="boss-header">
+            <span class="boss-num" id="hudBossNum">#1</span>
+            <span class="boss-name" id="hudBossName">班达拉尔</span>
+            <span class="phase-pill" id="hudPhasePill">P1</span>
+          </div>
+          <div class="pixel-track boss" id="hudSingleBossWrap">
+            <div class="pixel-fill red" id="hudBossHpFill" style="width:100%"></div>
+            <div class="hp-threshold hidden" id="hudBossMarker"></div>
+            <span class="track-text" id="hudBossHpText">100%</span>
+          </div>
+          <div class="multi-boss-bars hidden" id="hudMultiBossWrap"></div>
+        </div>
+
+        <!-- Top-Right: Compact Controls -->
+        <div class="hud-top-right">
+          <div class="hud-btn-row">
+            <button class="px-btn sm spec-ranged" id="btnPlayerSpec" title="切换可操作职业：紫色术士(远程) / 蓝色增强萨(近战)">🔮 术士(远)</button>
+            <button class="px-btn sm" id="btnMechInfo">📖 机制说明</button>
+            <button class="px-btn sm" id="btnGuideMap">🧭 站位图:开</button>
+            <button class="px-btn sm" id="btnMute">🔊</button>
+            <button class="px-btn sm" id="btnTipsToggle">💡 弹窗:开</button>
+            <button class="px-btn sm gold" id="btnPause">⏸ 暂停</button>
+          </div>
+        </div>
+
+        <!-- Epic WoW Phase Transition Cinematic Animation -->
+        <div class="phase-cinematic hidden" id="phaseCinematic">
+          <div class="pc-line"></div>
+          <div class="pc-inner">
+            <div class="pc-tag" id="pcTag">PHASE 2 · 阶段转换</div>
+            <div class="pc-title" id="pcTitle">阶段名称</div>
+            <div class="pc-sub" id="pcSub">阶段提示</div>
+          </div>
+          <div class="pc-line"></div>
+        </div>
+
+        <!-- Right Edge: Compact WoW Details! DPS Damage Meter -->
+        <div class="dps-meter" id="dpsMeterPanel">
+          <div class="dps-head">
+            <span>⚔️ DPS 伤害统计</span>
+            <strong id="dpsTotalVal">0 /s</strong>
+          </div>
+          <div class="dps-list" id="dpsList"></div>
+          <div class="dps-breakdown" id="dpsBreakdown"></div>
+        </div>
+
+        <!-- Center-Right: BigWigs Private Auras Debuff Alert -->
+        <div class="pa-overlay" id="paOverlay"></div>
+
+        <!-- Dynamic QTE Prompt (ONLY appears when Interrupt [Q] / Dispel [E] is needed!) -->
+        <div class="qte-overlay hidden" id="qteOverlay"></div>
+      </div>
+
+      <!-- SCREEN 1: Epic Warcraft Mount Hyjal Dungeon Journal Selector -->
+      <div id="menuOverlay" class="screen-overlay wow-menu-overlay">
+        <div class="wow-menu-vignette"></div>
+        <div class="menu-box wow-menu-box">
+          <div class="title-hero wow-hero">
+            <div class="wow-crest-wrap">
+              <img src="assets/ui/crest.png" alt="海加尔峰团本徽章" class="wow-crest-img" />
+            </div>
+            <div class="wow-hero-center">
+              <div class="title-tag wow-eyebrow">
+                <span id="menuRaidEyebrow">WORLD OF WARCRAFT · BATTLE FOR MOUNT HYJAL</span>
+                <span class="wow-hc-seal">☠️ 硬核模式</span>
+              </div>
+              <h1 class="wow-title" id="menuRaidTitle">海加尔峰团本机制小游戏</h1>
+              <div class="wow-divider"><span></span><i>◆</i><span></span></div>
+              <p class="title-desc wow-sub" id="menuRaidSub">按推荐开荒路线排序（#1–#10 易→难）· 紫色术士 / 蓝色增强萨 · 击杀必掉 2 件史诗紫装（#11–#13 优化中）</p>
+            </div>
+            <button class="wow-spec-card spec-ranged" id="menuSpecCard" title="点击切换可操作职业：紫色术士(远程) / 蓝色增强萨(近战)">
+              <canvas id="titleMascot" width="96" height="96"></canvas>
+              <div class="wsc-meta">
+                <span class="wsc-k">当前出战职业</span>
+                <strong class="wsc-v" id="menuSpecCardTitle">🔮 术士 · 远程</strong>
+                <span class="wsc-hint" id="menuSpecCardSub">混乱箭 · 烧尽 · 点击切换</span>
+              </div>
+            </button>
+          </div>
+
+          <div class="raid-selector-bar" id="raidSelectorBar">
+            <button class="raid-tab active" data-raid="hyjal" id="raidTabHyjal">
+              <span class="rt-ico">🏔️</span>
+              <span class="rt-body">
+                <strong class="rt-name">海加尔峰 · Hyjal Summit</strong>
+                <span class="rt-meta">20人团本 · 13 Boss · 世界之树之巅</span>
+              </span>
+              <span class="rt-prog" id="raidProgHyjal">0 / 10</span>
+            </button>
+            <button class="raid-tab" data-raid="barrow_deeps" id="raidTabBarrow">
+              <span class="rt-ico">🕳️</span>
+              <span class="rt-body">
+                <strong class="rt-name">巴罗深渊（深穴）· Barrow Deeps</strong>
+                <span class="rt-meta">10人团本 · 9 Boss（含隐藏9号恶魔领主）· 全开放</span>
+              </span>
+              <span class="rt-prog" id="raidProgBarrow">0 / 9</span>
+            </button>
+          </div>
+
+          <div class="menu-toolbar wow-toolbar">
+            <div class="controls-inline wow-keys">
+              <span><kbd>WASD</kbd> 走位规避</span>
+              <span><kbd>左键</kbd> 切目标</span>
+              <span><kbd>Q</kbd> QTE 打断</span>
+              <span><kbd>E</kbd> QTE 驱散</span>
+              <span><kbd>X</kbd> 停手/输出</span>
+            </div>
+            <div class="menu-right-opts">
+              <button class="px-btn wow-btn spec-ranged" id="menuSpecBtn" title="切换可操作职业：紫色术士(远程) / 蓝色增强萨(近战)">🔮 职业: 术士(远程)</button>
+              <button class="px-btn wow-btn" id="menuRandBtn">🎲 随机点名: 关</button>
+              <button class="px-btn wow-btn" id="menuTipsBtn">💡 机制弹窗: 开</button>
+              <button class="px-btn wow-btn" id="menuMuteBtn">🔊 语音/音乐: 开</button>
+              <button class="px-btn wow-btn" id="menuLootBtn">🎒 战利品: 0</button>
+              <span class="clear-badge wow-clear-badge" id="menuClearBadge">🏆 通关: 0 / 10</span>
+            </div>
+          </div>
+
+          <div class="boss-grid wow-boss-grid" id="menuBossGrid"></div>
+        </div>
+      </div>
+
+      <!-- SCREEN 2: Mid-Fight Coaching & Full Boss Mechanics Pop-up -->
+      <div id="tipOverlay" class="screen-overlay dim hidden">
+        <div class="popup-card tip-card tip-card-rich">
+          <div class="popup-badge">💡 关键机制说明</div>
+          <h2 id="tipTitle">机制名称</h2>
+          <p id="tipBody" class="tip-lead"></p>
+          <div class="tip-details" id="tipDetails"></div>
+          <div class="popup-actions">
+            <button class="px-btn gold lg" id="btnTipContinue">明白了，继续！ [Enter]</button>
+            <button class="px-btn" id="btnTipDisable">关闭自动弹窗</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SCREEN 3: Pause / NGA-Verified Compendium -->
+      <div id="pauseOverlay" class="screen-overlay dim hidden">
+        <div class="popup-card">
+          <div class="popup-badge">⏸ 暂停 · 完整流程攻略</div>
+          <h2 id="pauseBossTitle">Boss 图鉴</h2>
+          <div class="compendium-box" id="pauseCompendium"></div>
+          <div class="popup-actions">
+            <button class="px-btn gold" id="btnResume">▶ 继续战斗</button>
+            <button class="px-btn" id="btnPauseRestart">🔄 重新走流程</button>
+            <button class="px-btn danger" id="btnBackMenu">🏠 返回选关</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SCREEN 4: Victory / "You have been removed from the group" -->
+      <div id="endOverlay" class="screen-overlay dim hidden">
+        <div class="popup-card end-card" id="endCard">
+          <div class="end-emblem" id="endEmblem">💀</div>
+          <div class="end-rank hidden" id="endRank">S</div>
+          <h2 id="endTitle">你已被移出团队</h2>
+          <p class="end-quip" id="endQuip"></p>
+          <div class="end-loot-wrap hidden" id="endLootWrap">
+            <div class="elw-head">
+              <span>💎 首领战利品掉落（2 件史诗装备）</span>
+              <span class="elw-sub">点击装备模拟 Roll 点拾取</span>
+            </div>
+            <div class="end-loot-grid" id="endLootGrid"></div>
+          </div>
+          <div class="end-metrics" id="endMetrics"></div>
+          <div class="popup-actions">
+            <button class="px-btn gold lg" id="btnEndRetry">🔄 再练一遍 [Enter]</button>
+            <button class="px-btn green lg hidden" id="btnEndNext">➡ 下一位 Boss</button>
+            <button class="px-btn" id="btnEndMenu">📋 返回选关</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SCREEN 5: Raid Loot Vault (Collected Boss Drops) -->
+      <div id="lootVaultOverlay" class="screen-overlay dim hidden">
+        <div class="popup-card loot-vault-card">
+          <div class="popup-badge">🎒 海加尔峰战利品仓库</div>
+          <h2 id="lootVaultTitle">已拾取史诗装备</h2>
+          <div class="loot-vault-list" id="lootVaultList"></div>
+          <div class="popup-actions">
+            <button class="px-btn gold" id="btnLootVaultClose">关闭仓库</button>
+            <button class="px-btn danger" id="btnLootVaultClear">清空记录</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SCREEN 6: First-Visit Character Creation Modal (Name + Class Selection) -->
+      <div id="charCreateOverlay" class="screen-overlay dim hidden">
+        <div class="popup-card char-create-card">
+          <div class="cc-head">
+            <img src="assets/ui/crest.png" alt="海加尔徽章" class="cc-crest" />
+            <div>
+              <div class="popup-badge" style="margin-bottom:4px;">⚔️ 海加尔峰 · 角色创建</div>
+              <h2>创建你的勇士并选择职业</h2>
+              <p class="cc-sub">命名角色并挑选首发职业，你的名字将实时显示在血条与右侧 DPS 伤害统计榜中</p>
+            </div>
+          </div>
+
+          <div class="cc-name-row">
+            <label for="charNameInput" class="cc-label">角色名称</label>
+            <input type="text" id="charNameInput" class="cc-input" maxlength="12" placeholder="输入你的魔兽角色名（如：风行者·艾琳）" autocomplete="off" />
+            <button type="button" class="px-btn" id="btnRandomName">🎲 随机起名</button>
+          </div>
+
+          <div class="cc-class-grid">
+            <button type="button" class="cc-class-card ranged active" id="ccCardRanged" data-spec="ranged">
+              <div class="cc-check">✓ 已选择</div>
+              <canvas id="ccWarlockPort" width="128" height="128"></canvas>
+              <div class="cc-cls-name">🔮 紫色术士 · 远程 DPS</div>
+              <div class="cc-cls-tags"><span>远程法系</span><span>💚 混乱箭</span><span>🔥 烧尽</span></div>
+              <div class="cc-cls-desc">远程自动施放波浪烈焰【烧尽】与巨额邪能【混乱箭】，视野开阔，便于熟悉全团机制。</div>
+            </button>
+
+            <button type="button" class="cc-class-card melee" id="ccCardMelee" data-spec="melee">
+              <div class="cc-check">✓ 已选择</div>
+              <canvas id="ccShamanPort" width="128" height="128"></canvas>
+              <div class="cc-cls-name">⚡ 蓝色增强萨 · 近战 DPS</div>
+              <div class="cc-cls-tags"><span>仅限近身</span><span>⚡ 风暴打击</span><span>🌩️ 闪电链</span></div>
+              <div class="cc-cls-desc">双持雷斧贴身【平砍】+【风暴打击】+ 3目标【闪电链】，必须紧贴目标输出，极度考验走位！</div>
+            </button>
+          </div>
+
+          <div class="popup-actions">
+            <button type="button" class="px-btn gold lg" id="btnCharCreateConfirm">⚔️ 踏入海加尔峰</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/lib/three.min.js"></script>
+  <script src="js/lib/GLTFLoader.js"></script>
+  <script src="js/bosses.js"></script>
+  <script src="js/scene3d.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>

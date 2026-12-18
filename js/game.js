@@ -768,7 +768,7 @@
       tile.className = `boss-tile ${locked ? 'locked' : stars > 0 ? 'cleared' : ''}`;
       if (locked) tile.setAttribute('aria-disabled', 'true');
 
-      if (b.id === 'gharalis' || b.raidId === 'barrow_deeps') {
+      if (b.id === 'gharalis') {
         const port = document.createElement('canvas');
         port.className = 'bt-art';
         port.width = 240; port.height = 160;

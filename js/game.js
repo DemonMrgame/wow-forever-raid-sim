@@ -549,32 +549,58 @@
   }
 
   let ccSelectedSpec = playerSpec;
-  function renderCharCreatePortraits() {
-    const drawInto = (canvasId, specKey, glowCol) => {
-      const c = document.getElementById(canvasId);
-      if (!c) return;
-      const ctx2 = c.getContext('2d');
-      ctx2.clearRect(0, 0, c.width, c.height);
-      const sp = ctx2.createRadialGradient(64, 68, 8, 64, 68, 56);
+  const heroPortraitCache = Object.create(null);
+  function getHeroPortraitSrc(specKey) {
+    const rel = specKey === 'melee' ? 'assets/ui/hero_shaman.jpg' : 'assets/ui/hero_warlock.jpg';
+    return (window.__HYJAL_ASSETS && window.__HYJAL_ASSETS[rel]) || rel;
+  }
+  function drawHeroPortraitCanvas(canvas, specKey) {
+    if (!canvas) return;
+    const ctx2 = canvas.getContext('2d');
+    const w = canvas.width, h = canvas.height;
+    const cx = w / 2, cy = h / 2, r = Math.min(w, h) * 0.44;
+    const isMelee = specKey === 'melee';
+    const ringCol = isMelee ? '#38bdf8' : '#c084fc';
+    const glowCol = isMelee ? 'rgba(56, 189, 248, 0.42)' : 'rgba(168, 85, 247, 0.42)';
+    const paint = (img) => {
+      ctx2.clearRect(0, 0, w, h);
+      const sp = ctx2.createRadialGradient(cx, cy, r * 0.3, cx, cy, r * 1.12);
       sp.addColorStop(0, glowCol);
       sp.addColorStop(1, 'rgba(7, 10, 18, 0)');
       ctx2.fillStyle = sp;
-      ctx2.beginPath(); ctx2.arc(64, 68, 56, 0, Math.PI * 2); ctx2.fill();
-      if (window.HYJAL3D && HYJAL3D.requestHeroPortrait) {
-        HYJAL3D.requestHeroPortrait(specKey, (url) => {
-          const im = new Image();
-          im.onload = () => {
-            ctx2.clearRect(0, 0, c.width, c.height);
-            ctx2.fillStyle = sp;
-            ctx2.beginPath(); ctx2.arc(64, 68, 56, 0, Math.PI * 2); ctx2.fill();
-            ctx2.drawImage(im, 4, 4, 120, 120);
-          };
-          im.src = url;
-        });
+      ctx2.beginPath(); ctx2.arc(cx, cy, r * 1.12, 0, Math.PI * 2); ctx2.fill();
+      if (img && img.complete && img.naturalWidth > 0) {
+        ctx2.save();
+        ctx2.beginPath(); ctx2.arc(cx, cy, r, 0, Math.PI * 2); ctx2.clip();
+        ctx2.drawImage(img, cx - r, cy - r, r * 2, r * 2);
+        ctx2.restore();
       }
+      ctx2.save();
+      ctx2.beginPath(); ctx2.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx2.lineWidth = Math.max(2.5, w * 0.028);
+      ctx2.strokeStyle = ringCol;
+      ctx2.stroke();
+      ctx2.beginPath(); ctx2.arc(cx, cy, r + Math.max(2, w * 0.022), 0, Math.PI * 2);
+      ctx2.lineWidth = 1.4;
+      ctx2.strokeStyle = 'rgba(243, 210, 125, 0.72)';
+      ctx2.stroke();
+      ctx2.restore();
     };
-    drawInto('ccWarlockPort', 'ranged', 'rgba(168, 85, 247, 0.36)');
-    drawInto('ccShamanPort', 'melee', 'rgba(56, 189, 248, 0.38)');
+    const key = isMelee ? 'melee' : 'ranged';
+    let im = heroPortraitCache[key];
+    if (!im) {
+      im = new Image();
+      im.src = getHeroPortraitSrc(key);
+      heroPortraitCache[key] = im;
+    }
+    paint(im);
+    if (!im.complete) {
+      im.addEventListener('load', () => paint(im), { once: true });
+    }
+  }
+  function renderCharCreatePortraits() {
+    drawHeroPortraitCanvas(document.getElementById('ccWarlockPort'), 'ranged');
+    drawHeroPortraitCanvas(document.getElementById('ccShamanPort'), 'melee');
   }
 
   function openCharCreateModal() {
@@ -687,7 +713,10 @@
     }
     const crestEl = document.getElementById('playerCrest');
     if (crestEl) {
-      crestEl.textContent = isMelee ? '⚡' : '🔮';
+      crestEl.textContent = '';
+      crestEl.style.backgroundImage = `url("${getHeroPortraitSrc(playerSpec)}")`;
+      crestEl.style.backgroundSize = 'cover';
+      crestEl.style.backgroundPosition = 'center';
       crestEl.classList.toggle('melee', isMelee);
     }
     const nameEl = document.getElementById('playerNameLabel');
@@ -713,28 +742,7 @@
 
   // --- Render Pure 3D Studio Portraits in Menu ---
   function renderMenu() {
-    const mc = document.getElementById('titleMascot');
-    if (mc) {
-      const mctx = mc.getContext('2d');
-      mctx.clearRect(0, 0, mc.width, mc.height);
-      const mspot = mctx.createRadialGradient(48, 52, 6, 48, 52, 42);
-      mspot.addColorStop(0, 'rgba(255, 223, 51, 0.28)');
-      mspot.addColorStop(1, 'rgba(19, 26, 43, 0)');
-      mctx.fillStyle = mspot;
-      mctx.beginPath(); mctx.arc(48, 52, 42, 0, Math.PI * 2); mctx.fill();
-      if (window.HYJAL3D && HYJAL3D.requestHeroPortrait) {
-        HYJAL3D.requestHeroPortrait(playerSpec, (url) => {
-          const im = new Image();
-          im.onload = () => {
-            mctx.clearRect(0, 0, mc.width, mc.height);
-            mctx.fillStyle = mspot;
-            mctx.beginPath(); mctx.arc(48, 52, 42, 0, Math.PI * 2); mctx.fill();
-            mctx.drawImage(im, 2, 2, 92, 92);
-          };
-          im.src = url;
-        });
-      }
-    }
+    drawHeroPortraitCanvas(document.getElementById('titleMascot'), playerSpec);
     syncPlayerSpecUi();
     updateLootBtnCount();
     const curRaid = getActiveRaid();

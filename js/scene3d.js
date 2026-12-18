@@ -179,8 +179,8 @@
     if (t === 'silken_tomb' || t === 'bramble' || t === 'water_bubble') return 'add_cocoon';
     if (t === 'totem') return 'add_totem';
     if (t === 'wild_spirit' || t === 'soul_mirror' || t === 'sorrow_tear' || t === 'sonya_avatar' || t === 'charmed_ally') return 'add_spirit';
-    if (t === 'mist_horror' || t === 'earth_elem' || t === 'fel_infernal') return 'add_horror';
-    if (t === 'raptor' || t === 'fel_imp') return 'add_beast';
+    if (t === 'mist_horror' || t === 'earth_elem' || t === 'fel_infernal' || t === 'onyxia_guard') return 'add_horror';
+    if (t === 'raptor' || t === 'fel_imp' || t === 'onyxia_whelp') return 'add_beast';
     return 'add_treant';
   }
 

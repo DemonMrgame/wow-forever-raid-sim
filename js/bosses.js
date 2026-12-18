@@ -913,6 +913,65 @@ window.BARROW_DEEPS_LOOT = {
   ]
 };
 
+/**
+ * WoW Forever：40人团本「奥妮克希亚的巢穴（Onyxia's Lair）」黑龙公主完整 P1/P2/P3 机制
+ * 融合无限服改动：P2 精英【奥妮克希亚巢穴守卫】(冲击新星打断)、无火焰免疫、65%/40%转阶段、深呼吸横扫、P3 低沉咆哮恐惧+熔岩地裂
+ */
+window.ONYXIA_BOSSES = [
+  {
+    id: 'onyxia',
+    index: 1,
+    raidId: 'onyxia_lair',
+    tankCount: 3,
+    name: 'Onyxia',
+    cnName: '奥妮克希亚（40人黑龙公主）',
+    wing: '40人团本 · 需龙火护符进本',
+    arenaTheme: 'crypt',
+    spriteType: 'sylvestris',
+    defaultSubSprite: 'bird',
+    winHpPct: 0,
+    hasInterrupt: true,  // P2 打断奥妮克希亚巢穴守卫【冲击新星】!
+    hasDispel: true,     // P3 秒解【低沉咆哮】全团恐惧!
+    hasTankSwap: true,   // P1/P3 龙翼打击降仇恨稳仇!
+    summary: '40人史诗黑龙战（全员背包备龙火护符）：P1(100→65%)主坦拉12点北墙背对人群，全团站【龙身两侧】绝不站龙头吃【烈焰吐息】、绝不站龙尾吃【龙尾扫击】被扫进左右蛋穴！P2(65→40%)升空：8码分散躲【火球术】、清左右蛋穴雏龙、按 [Q] 秒断无限服精英【巢穴守卫·冲击新星】，见“奥妮克希亚深深地吸了一口气”立刻垂直跑出【深呼吸】全图火道！P3(40→0%)落地停手稳仇，按 [E] 秒解【低沉咆哮】群体恐惧并迅速躲开【熔岩地裂】火柱斩杀黑龙！',
+    flowSteps: ['P1 地面战(100→65% · 站侧翼防头尾)', 'P2 升空(65→40% · 雏龙+守卫打断+深呼吸!)', 'P3 落地(40% · 停手稳仇+解低沉咆哮)', '终局熔岩地裂+烈焰吐息斩杀黑龙!'],
+    tips: [
+      '【P1(100→65%) 严守龙身两侧】：主坦 12 点北墙拉龙头朝外，绝不站正面吃【烈焰吐息】，也绝不站正后方吃【龙尾扫击】（扫飞进左右龙蛋洞会孵出成群雏龙！）；【龙翼打击】会击飞并降主坦 25% 仇恨，注意控仇！',
+      '【P2(65→40%) 升空 + 深呼吸 + 无限服巢穴守卫】：①分散 8 码防【火球术】溅射；②优先击杀左右蛋穴雏龙，并按 [Q] 秒断无限服新增精英【奥妮克希亚巢穴守卫】的 12 码【冲击新星】；③屏幕大字“深深地吸了一口气”出现时，立刻观察龙头朝向，垂直向两侧狂奔躲开【深呼吸】秒杀火道！',
+      '【P3(40→0%) 落地恐惧 + 熔岩地裂】：落地瞬间主坦重新归位 12 点；【低沉咆哮】触发 35 码全团恐惧，第一时间按 [E] 解除（模拟反恐/战栗图腾），紧接着立刻走位躲开脚下喷发的【熔岩地裂】火柱，全力斩杀！'
+    ],
+    duration: 62,
+    script: [
+      { t: 2.0, phase: 0, label: 'P1 地面战 (100%→65% · 站龙身两侧!)', type: 'onyxia_phase', mode: 'p1' },
+      { t: 4.0, phase: 0, type: 'frontal_cone', cast: 1.8, radius: 185, angle: 1.0, name: '烈焰吐息(龙头秒杀·站侧翼!)', color: '#f97316', warn: '🔥 奥妮克希亚正面喷出【烈焰吐息】！切勿站龙头正面！' },
+      { t: 8.5, phase: 0, type: 'onyxia_tail_sweep', cast: 1.7, radius: 175, angle: 1.05, name: '龙尾扫击(勿站龙尾防进蛋穴!)', warn: '🐉 注意龙尾！【龙尾扫击】即将扫向正后方，站龙身两侧防被扫进左右蛋穴！' },
+      { t: 13.0, phase: 0, type: 'knock_swap', cast: 1.9, name: '龙翼打击(降25%仇恨·稳仇!)', warn: '🪽【龙翼打击】击飞主坦并降低 25% 仇恨！双坦稳仇，DPS 切勿 OT！' },
+      { t: 17.5, phase: 1, label: '🛫 P2 升空战 (65%→40% · 分散/清龙/深呼吸!)', type: 'onyxia_phase', mode: 'p2', warn: '🛫 65% 进 P2！奥妮克希亚展翅升空！全团 8 码分散防【火球术】，副坦接左右蛋穴雏龙与精英守卫！' },
+      { t: 20.0, phase: 1, type: 'spread_bomb', targets: ['player', 'ranged1', 'ranged2', 'melee2'], dur: 4.0, radius: 68, name: '空中火球术(8码分散防溅射!)', icon: '🔥', advice: '奥妮克希亚空中点名火球！立刻分散 >8 码！' },
+      { t: 23.5, phase: 1, type: 'onyxia_lair_guard', count: 3, name: '奥妮克希亚雏龙 + 精英巢穴守卫!', warn: '🐉 左右蛋穴刷出雏龙与无限服精英【巢穴守卫】！按 [Q] 秒断守卫【冲击新星】并集火清理！' },
+      { t: 29.5, phase: 1, label: '🔥 奥妮克希亚深深地吸了一口气……(深呼吸!)', type: 'onyxia_deep_breath', cast: 3.1, width: 155, dir: 'diag1', name: '深呼吸(垂直跑离全图火道!)', warn: '⚠️ 奥妮克希亚深深地吸了一口气……立刻垂直向两侧边缘狂奔离开【深呼吸】毁灭火道！' },
+      { t: 35.5, phase: 1, type: 'spread_bomb', targets: ['player', 'melee1', 'ranged3', 'heal2'], dur: 3.8, radius: 68, name: '空中火球术(二连分散!)', icon: '🔥', advice: '立刻分散 8 码，准备压下地进 P3！' },
+      { t: 39.5, phase: 2, label: '🛬 P3 落地决战 (40%→0% · 停手稳仇+解恐惧!)', type: 'onyxia_phase', mode: 'p3', warn: '🛬 40% 进 P3！奥妮克希亚重重落地！主坦重新拉回 12 点北墙，准备按 [E] 秒解【低沉咆哮】群体恐惧！' },
+      { t: 42.5, phase: 2, type: 'dispel_debuff', targets: ['player', 'melee1', 'melee2', 'ranged1', 'ranged2', 'heal2'], dur: 6.5, isFear: true, name: '低沉咆哮(全团恐惧·按E秒解!)', icon: '😱', advice: '35码全团恐惧！立刻按 [E] 解恐（反恐/战栗图腾），紧接躲熔岩地裂！', safeAnywhere: true },
+      { t: 45.2, phase: 2, type: 'ground_circles', count: 7, delay: 1.9, radius: 54, name: '熔岩地裂(恐惧后火柱喷发!)', color: '#ef4444', warn: '🌋 地面裂开喷出【熔岩地裂】火柱！立刻走出炽热岩浆裂隙！' },
+      { t: 49.5, phase: 3, label: '终局 · 烈焰吐息 + 二轮恐惧地裂斩杀!', type: 'frontal_cone', cast: 1.7, radius: 185, angle: 1.0, name: 'P3 烈焰吐息(避开头前!)', color: '#f97316' },
+      { t: 52.5, phase: 3, type: 'dispel_debuff', targets: ['player', 'melee2', 'ranged2', 'heal1'], dur: 6.0, isFear: true, name: '低沉咆哮(二轮恐惧!)', icon: '😱', advice: '按 [E] 秒解恐惧躲最后熔岩地裂！', safeAnywhere: true },
+      { t: 55.2, phase: 3, type: 'ground_circles', count: 7, delay: 1.8, radius: 54, name: '终极熔岩地裂(躲火柱斩杀!)', color: '#ef4444', warn: '🌋 最后一波【熔岩地裂】！躲开岩浆火柱全力斩杀黑龙公主奥妮克希亚！' }
+    ]
+  }
+];
+
+window.ONYXIA_LOOT = {
+  onyxia: [
+    { id: 't2_helm_token', name: '【T2】巨龙追猎/复仇/灵风头盔兑换物', en: 'Tier 2 Helm Token', slot: 'T2 套装头盔 · 全职业兑换', ilvl: 76, rare75: true, isToken: true, icon: '👑', stats: '40人黑龙专属 T2 头盔兑换物', effect: '可兑换各职业标志性 T2 史诗头盔！' },
+    { id: 'black_court_bindings', name: '黑庭护腕（3%稀有追梦）', en: 'Black Court Bindings', slot: '手腕 · 稀有追梦装', ilvl: 75, rare75: true, icon: '🌟', stats: '无限服奥妮克希亚 3% 稀有掉落', effect: '装备：法术与攻击暴击提高2%，全属性与攻强/法伤大幅提升！' },
+    { id: 'deathbringer', name: '死亡召唤者', en: 'Deathbringer', slot: '单手 · 斧', ilvl: 75, rare75: true, icon: '🪓', stats: '114-213 伤害 · 速度 2.90', effect: '击中时可能：向目标发射暗影箭，造成110-140点暗影伤害。' },
+    { id: 'viskag_bloodletter', name: '放血者维斯卡格', en: "Vis'kag the Bloodletter", slot: '单手 · 剑', ilvl: 75, rare75: true, icon: '🗡️', stats: '100-187 伤害 · 速度 2.60', effect: '击中时可能：造成240点致命创伤物理伤害。' },
+    { id: 'broodmother_call', name: '主母的呼唤（无限服魔改饰品）', en: "Call of the Broodmother", slot: '饰品 · 治疗/法系', ilvl: 75, rare75: true, icon: '🐉', stats: '唯一 · 史诗饰品', effect: '装备：治疗与法术强度提高48点，施法有几率召唤黑龙雏龙守护队友！' },
+    { id: 'head_of_onyxia', name: '奥妮克希亚的头颅', en: 'Head of Onyxia', slot: '史诗任务物品 · 龙头项链/饰品', ilvl: 76, legendary: true, icon: '🔥', stats: '触发全城【屠龙者的咆哮】史诗任务', effect: '交还主城可兑换奥妮克希亚龙牙坠饰或屠龙大师之戒！' }
+  ]
+};
+
 window.WOW_RAIDS = [
   {
     id: 'hyjal',
@@ -935,6 +994,17 @@ window.WOW_RAIDS = [
     bosses: window.BARROW_DEEPS_BOSSES,
     loot: window.BARROW_DEEPS_LOOT,
     maxPlayable: 9
+  },
+  {
+    id: 'onyxia_lair',
+    name: '奥妮克希亚的巢穴',
+    badge: '40人 · 1 Boss',
+    eyebrow: 'WORLD OF WARCRAFT · ONYXIA\'S LAIR (40-MAN)',
+    title: '奥妮克希亚的巢穴（40人黑龙）',
+    subtitle: '40人经典重铸团本 · 需龙火护符 · 完整 P1头尾站位 / P2升空深呼吸+无限服精英守卫 / P3恐惧熔岩地裂！',
+    bosses: window.ONYXIA_BOSSES,
+    loot: window.ONYXIA_LOOT,
+    maxPlayable: 1
   }
 ];
 

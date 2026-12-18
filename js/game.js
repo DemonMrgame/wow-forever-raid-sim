@@ -21,7 +21,7 @@
   } catch {}
   const getActiveRaid = () => RAIDS.find((r) => r.id === activeRaidId) || RAIDS[0];
   let BOSSES = getActiveRaid().bosses;
-  const BOSS_LOOT = Object.assign({}, window.HYJAL_BOSS_LOOT || {}, window.BARROW_DEEPS_LOOT || {});
+  const BOSS_LOOT = Object.assign({}, window.HYJAL_BOSS_LOOT || {}, window.BARROW_DEEPS_LOOT || {}, window.ONYXIA_LOOT || {});
 
   const W = 1280;
   const H = 720;
@@ -247,7 +247,10 @@
     bd_primal_attraction: ['雷沃斯与达莉莎 · 原始吸引 (速打破除魅惑!)', 'Boss 魅惑队友使其走向自己！第一时间集火打破被魅惑队友的护盾解控，绝不能让他走到 Boss 脚下！'],
     bd_sonya_blink_fan: ['索尼娅 · 闪现刀扇 (立刻跑出红圈!)', '索尼娅闪现到人群旁读条释放范围【刀扇】，立刻横向移出红圈避免高额物理伤害！'],
     bd_sonya_avatar: ['索尼娅 · 22% P2 复仇化身 (99%无敌·秒转火!)', '复仇化身存活期间索尼娅 99% 减伤免疫！全团立刻转火秒杀【复仇化身】即可破除无敌斩杀索尼娅！'],
-    bd_infernal_rain: ['乌姆布里诺斯 · 混沌之雨 + 邪能小鬼!', '躲开天降绿色地狱火落点！落地会刷出地狱火与读条【邪能箭】的小鬼，立刻按 [Q] 秒断并优先集火清怪！']
+    bd_infernal_rain: ['乌姆布里诺斯 · 混沌之雨 + 邪能小鬼!', '躲开天降绿色地狱火落点！落地会刷出地狱火与读条【邪能箭】的小鬼，立刻按 [Q] 秒断并优先集火清怪！'],
+    onyxia_tail_sweep: ['奥妮克希亚 · 龙尾扫击 (绝不站龙尾!)', '黑龙正后方会触发大范围【龙尾扫击】击飞！被扫进左右两侧龙蛋洞穴会瞬间孵化成群雏龙，务必始终站在龙身两侧！'],
+    onyxia_lair_guard: ['无限服 P2 精英 · 奥妮克希亚巢穴守卫!', '左右蛋穴刷出雏龙与无限服强化精英【巢穴守卫】！第一时间按 [Q] 秒断守卫 12 码范围【冲击新星】并集火清怪！'],
+    onyxia_deep_breath: ['奥妮克希亚 · 深呼吸 (垂直跑离全图火道!)', '听到“奥妮克希亚深深地吸了一口气……”立刻观察龙头指向，垂直向场地两侧边缘狂奔，切勿停留在横贯全场的毁灭火道中！']
   };
 
   // --- Clean Minimal High-Contrast Tactical Overlays (Method #1-#8, NGA #9-#13) ---
@@ -746,7 +749,8 @@
       const tab = document.querySelector(`.raid-tab[data-raid="${r.id}"]`);
       if (tab) tab.classList.toggle('active', r.id === curRaid.id);
       const rCleared = r.bosses.filter((b) => !isBossLocked(b) && (clearedMap[b.id] || 0) > 0).length;
-      const progEl = document.getElementById(r.id === 'hyjal' ? 'raidProgHyjal' : 'raidProgBarrow');
+      const progId = r.id === 'hyjal' ? 'raidProgHyjal' : r.id === 'barrow_deeps' ? 'raidProgBarrow' : 'raidProgOnyxia';
+      const progEl = document.getElementById(progId);
       if (progEl) progEl.textContent = `${rCleared} / ${r.maxPlayable}`;
     }
     const playableCleared = BOSSES.filter((b) => !isBossLocked(b) && (clearedMap[b.id] || 0) > 0).length;
@@ -760,6 +764,7 @@
     document.getElementById('btnMute').textContent = muted ? '🔇' : '🔊';
 
     const grid = document.getElementById('menuBossGrid');
+    grid.classList.toggle('single-boss', BOSSES.length === 1);
     grid.innerHTML = '';
     BOSSES.forEach((b, idx) => {
       const locked = isBossLocked(b);
@@ -1077,6 +1082,8 @@
       bdOrbs: [],
       bdFixate: null,
       bdAmethystStep: 0,
+      onyxiaAir: false,
+      onyxiaBreath: null,
       starfallCountdown: null,
       anaraP3AoeCd: 1.8,
       nythusDreamTimer: 0,
@@ -3240,6 +3247,71 @@
         VOICE.cue('interrupt', true);
         say(dps2, '🔥 地狱火与邪能小鬼落地！按 [Q] 秒断小鬼读条并集火清怪！', 3.8);
       }, delay * 1000);
+    } else if (ev.type === 'onyxia_phase') {
+      if (ev.mode === 'p1') {
+        g.onyxiaAir = false;
+        boss.tx = CX; boss.ty = CY - 150; boss.facing = -Math.PI / 2;
+        say(mt, '🔥 P1 我拉黑龙到 12 点北墙头朝外！全团站龙身两侧，绝不站头前和龙尾！', 4.4);
+      } else if (ev.mode === 'p2') {
+        g.onyxiaAir = true;
+        boss.tx = CX; boss.ty = CY - 45;
+        triggerPhaseTransition(2, '🛫 P2 (65%) · 奥妮克希亚展翅升空!', '8 码分散躲火球、清左右蛋穴雏龙、按 [Q] 断守卫冲击新星、躲深呼吸！', '#f97316', 'transform');
+        say(healer, '🛫 65% 黑龙上天了！全团 8 码分散，副坦准备接左右蛋穴雏龙和巢穴守卫！', 4.4);
+      } else if (ev.mode === 'p3') {
+        g.onyxiaAir = false;
+        boss.tx = CX; boss.ty = CY - 150; boss.facing = -Math.PI / 2;
+        triggerPhaseTransition(3, '🛬 P3 (40%) · 黑龙重重落地!', '主坦重新拉回 12 点北墙！准备按 [E] 秒解【低沉咆哮】群体恐惧 + 躲熔岩地裂！', '#ef4444', 'danger');
+        say(mt, '🛬 40% 黑龙落地！DPS 稍稳仇恨，我立刻把龙头重新摆回 12 点北墙！', 4.4);
+      }
+    } else if (ev.type === 'onyxia_tail_sweep') {
+      VOICE.cue('dodge', true);
+      const tailAng = boss.facing + Math.PI;
+      boss.cast = {
+        name: ev.name || '龙尾扫击(勿站正后方!)', elapsed: 0, dur: ev.cast || 1.7, interruptible: false,
+        cone: { radius: ev.radius || 175, angle: ev.angle || 1.05, overrideAngle: tailAng },
+        onFinish: () => {
+          g.shake = 9;
+          const dx = p.x - boss.x, dy = p.y - boss.y, d = Math.hypot(dx, dy);
+          const da = Math.abs(Math.atan2(Math.sin(Math.atan2(dy, dx) - tailAng), Math.cos(Math.atan2(dy, dx) - tailAng)));
+          if (d < (ev.radius || 175) && da < (ev.angle || 1.05) / 2) {
+            loseHeart('站在奥妮克希亚正后方吃到【龙尾扫击】，被扫飞进龙蛋穴孵出大量雏龙！');
+            for (let wi = 0; wi < 2; wi++) {
+              g.adds.push({ id: `whelp_ex_${Date.now()}_${wi}`, type: 'onyxia_whelp', name: '孵化的黑龙雏龙', x: CX + (wi === 0 ? -360 : 360), y: CY, hp: 420, maxHp: 420, color: '#f97316', hitFlash: 0, stunTimer: 0 });
+            }
+          } else {
+            scoreGood(p.x, p.y, '🐉 完美站龙身侧翼躲开龙尾扫击!');
+          }
+        }
+      };
+    } else if (ev.type === 'onyxia_lair_guard') {
+      const wc = ev.count || 3;
+      for (let wi = 0; wi < wc; wi++) {
+        const left = wi % 2 === 0;
+        g.adds.push({
+          id: `whelp_${Date.now()}_${wi}`, type: 'onyxia_whelp', name: '奥妮克希亚雏龙',
+          x: left ? CX - 380 : CX + 380, y: CY - 40 + wi * 38,
+          hp: 420, maxHp: 420, color: '#fb923c', gate: false, hitFlash: 0, stunTimer: 0
+        });
+      }
+      g.adds.push({
+        id: `guard_${Date.now()}`, type: 'onyxia_guard', name: '🔥 巢穴守卫(按Q断冲击新星!)',
+        x: CX + 275, y: CY - 75, hp: 1350, maxHp: 1350, color: '#ef4444',
+        gate: true, hitFlash: 0, stunTimer: 0,
+        casting: { name: '冲击新星(12码·必按Q秒断!)', elapsed: 0, dur: 4.0 }
+      });
+      VOICE.cue('interrupt', true);
+      say(ot, '🐉 左右蛋穴刷雏龙与无限服精英【巢穴守卫】！立刻按 [Q] 秒断守卫【冲击新星】！', 4.4);
+    } else if (ev.type === 'onyxia_deep_breath') {
+      const castDur = ev.cast || 3.1;
+      const bWidth = ev.width || 155;
+      // Onyxia flies to North-West corner and prepares a full-room diagonal Deep Breath across the center!
+      const sx = CX - 340, sy = CY - 170;
+      const ex = CX + 340, ey = CY + 170;
+      boss.tx = sx; boss.ty = sy;
+      g.onyxiaBreath = { sx, sy, ex, ey, width: bWidth, timer: castDur, maxDur: castDur };
+      VOICE.cue('dodge_front', true);
+      showBanner('🔥 “奥妮克希亚深深地吸了一口气……”——立刻垂直向东北/西南两侧边缘狂奔躲开【深呼吸】火道！', 4.2);
+      say(mt, '🔥 深呼吸！！全团立刻垂直跑离中央斜向烈焰火道，紧贴东北或西南边缘！', 4.4);
     } else if (ev.type === 'council_hurricane') {
       // Jampanos OXM #11: Hurricane lands on East Sendariel -> Raid & Sendariel rotate counterclockwise North!
       g.councilHurricaneTimer = ev.dur;
@@ -4673,6 +4745,31 @@
         scoreGood(p.x, p.y, '🕷️ 完美风筝恐网者卡利斯!');
       }
     }
+    if (g.onyxiaBreath) {
+      const ob = g.onyxiaBreath;
+      ob.timer -= dt;
+      if (ob.timer <= 0) {
+        g.onyxiaBreath = null;
+        g.shake = 16;
+        const dx = ob.ex - ob.sx, dy = ob.ey - ob.sy;
+        const len = Math.hypot(dx, dy) || 1;
+        // Distance from player to the Deep Breath center line
+        const perpDist = Math.abs((p.x - ob.sx) * (-dy / len) + (p.y - ob.sy) * (dx / len));
+        for (let k = 0; k <= 6; k++) {
+          const fx = ob.sx + (dx * k) / 6;
+          const fy = ob.sy + (dy * k) / 6;
+          spawnParticles(fx, fy, '#f97316', 14, 175);
+          g.vfx3d.push({ kind: 'pillar_strike', x: fx, y: fy, radius: ob.width * 0.48, color: '#f97316', life: 0.85, maxLife: 0.85 });
+        }
+        sfx(140, 0.45, 'sawtooth', 0.075, 75);
+        if (perpDist <= ob.width / 2 + 10) {
+          loseHeart('未垂直跑出奥妮克希亚的【深呼吸】全图毁灭火道，被瞬间烧成灰烬！');
+        } else {
+          scoreGood(p.x, p.y, '🔥 完美垂直跑离奥妮克希亚【深呼吸】火道!');
+        }
+        boss.tx = CX; boss.ty = CY - 45;
+      }
+    }
     for (let oi = g.bdOrbs.length - 1; oi >= 0; oi--) {
       const ob = g.bdOrbs[oi];
       ob.timer -= dt;
@@ -5898,9 +5995,10 @@
       const c = g.boss.cast;
       const prog = c.elapsed / c.dur;
       if (c.cone) {
+        const coneAng = c.cone.overrideAngle !== undefined ? c.cone.overrideAngle : g.boss.facing;
         ctx.save();
         ctx.beginPath(); ctx.moveTo(g.boss.x, g.boss.y);
-        ctx.arc(g.boss.x, g.boss.y, c.cone.radius, g.boss.facing - c.cone.angle / 2, g.boss.facing + c.cone.angle / 2);
+        ctx.arc(g.boss.x, g.boss.y, c.cone.radius, coneAng - c.cone.angle / 2, coneAng + c.cone.angle / 2);
         ctx.closePath();
         ctx.fillStyle = `rgba(255,59,92,${0.22 + prog * 0.48})`; ctx.fill();
         ctx.lineWidth = 4; ctx.strokeStyle = '#ffdf33'; ctx.stroke();
@@ -6220,6 +6318,43 @@
     if (g.bdPower && g.squad[0]) {
       const st = g.bdPower.stacks || 0;
       drawFloorPill(g.squad[0].x, g.squad[0].y - 68, `⚡ 压倒之力 ${st}/${g.bdPower.maxStacks}层${st >= 4 ? ' · 快踩绿水!' : ''}`, st >= 5 ? '#ff3b5c' : st >= 3 ? '#fbbf24' : '#38bdf8');
+    }
+    // Onyxia Whelp Egg Caves (Left/Right walls) & Iconic Full-Arena Deep Breath Fire Corridor!
+    if (g.cfg.id === 'onyxia') {
+      ctx.save();
+      for (const side of [-1, 1]) {
+        const ex = CX + side * (ARX - 42), ey = CY;
+        ctx.beginPath(); ctx.ellipse(ex, ey, 36, 98, 0, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(249, 115, 22, 0.14)'; ctx.fill();
+        ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(251, 146, 60, 0.65)'; ctx.setLineDash([6, 5]); ctx.stroke(); ctx.setLineDash([]);
+        ctx.fillStyle = '#fdba74'; ctx.font = 'bold 11px "Microsoft YaHei"'; ctx.textAlign = 'center';
+        ctx.fillText(side < 0 ? '🥚 左龙蛋穴' : '🥚 右龙蛋穴', ex, ey + 4);
+      }
+      ctx.restore();
+      if (g.onyxiaBreath) {
+        const ob = g.onyxiaBreath;
+        const ang = Math.atan2(ob.ey - ob.sy, ob.ex - ob.sx);
+        const len = Math.hypot(ob.ex - ob.sx, ob.ey - ob.sy);
+        const prog = 1 - ob.timer / Math.max(0.1, ob.maxDur);
+        ctx.save();
+        ctx.translate(ob.sx, ob.sy);
+        ctx.rotate(ang);
+        ctx.fillStyle = `rgba(249, 115, 22, ${(0.20 + prog * 0.42).toFixed(2)})`;
+        ctx.fillRect(0, -ob.width / 2, len, ob.width);
+        ctx.lineWidth = 4; ctx.strokeStyle = ob.timer < 1.0 ? '#ff3b5c' : '#ffdf33';
+        ctx.setLineDash([14, 8]); ctx.lineDashOffset = -t * 95;
+        ctx.strokeRect(0, -ob.width / 2, len, ob.width);
+        ctx.setLineDash([]);
+        ctx.restore();
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.font = '900 32px "Microsoft YaHei", sans-serif';
+        ctx.lineWidth = 6; ctx.strokeStyle = '#07090f';
+        ctx.strokeText(`🔥 奥妮克希亚深深地吸了一口气…… (${ob.timer.toFixed(1)}s) 垂直跑离火道!`, CX, CY - 142);
+        ctx.fillStyle = '#ffdf33';
+        ctx.fillText(`🔥 奥妮克希亚深深地吸了一口气…… (${ob.timer.toFixed(1)}s) 垂直跑离火道!`, CX, CY - 142);
+        ctx.restore();
+      }
     }
 
     // Optimal Squad (3D Heroes in 3D mode, Y-sorted 2.5D fallback otherwise!)

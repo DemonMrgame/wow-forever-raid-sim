@@ -848,7 +848,9 @@
     tipOverlayEl.classList.add('hidden');
     battleHudEl.classList.remove('hidden');
 
-    // 11-Person Optimal Teaching Raid: Player + 2 Tanks + 2 Healers + 3 Melee + 3 Ranged!
+    // Exact Raid Roster Builder: 10-man (Barrow Deeps) / 20-man (Hyjal Summit) / 40-man (Onyxia's Lair)!
+    const curRaidObj = RAIDS.find((r) => r.id === (cfg.raidId || 'hyjal')) || getActiveRaid();
+    const targetRaidSize = cfg.raidSize || curRaidObj.raidSize || 20;
     const squad = [
       { id: 'player',  name: `★ ${getDisplayName()}`, role: 'dps',    subRole: 'player', spec: playerSpec, isPlayer: true,  x: CX,       y: CY + 125, tx: CX,       ty: CY + 125, debuffs: [], fearTimer: 0, stunTimer: 0, speech: '', speechTimer: 0, bubbleCd: 0.20, meleeSwing: 0, meleeHand: false, stormstrikeSwing: 0, castSwing: 0, stormstrikeCd: 1.4, chainLightningCd: 3.0, chaosBoltCd: 1.8, attackFaceAng: -Math.PI / 2, inMeleeRange: false, outOfMeleeTimer: 0, seed: 0.0 },
       { id: 'tank',    name: '主坦·铁壁',  role: 'tank',   subRole: 'mt',     isPlayer: false, x: CX - 18,  y: CY - 155, tx: CX - 18,  ty: CY - 155, debuffs: [], fearTimer: 0, stunTimer: 0, speech: '', speechTimer: 0, bubbleCd: 0.55, seed: 1.1 },
@@ -859,11 +861,65 @@
       { id: 'melee2',  name: '裂甲(近)',   role: 'dps',    subRole: 'melee',  isPlayer: false, x: CX,       y: CY + 52,  tx: CX,       ty: CY + 52,  debuffs: [], fearTimer: 0, stunTimer: 0, speech: '', speechTimer: 0, bubbleCd: 0.54, seed: 6.6 },
       { id: 'melee3',  name: '狂风(近)',   role: 'dps',    subRole: 'melee',  isPlayer: false, x: CX + 42,  y: CY + 45,  tx: CX + 42,  ty: CY + 45,  debuffs: [], fearTimer: 0, stunTimer: 0, speech: '', speechTimer: 0, bubbleCd: 0.66, seed: 7.7 },
       { id: 'ranged1', name: '火球(远)',   role: 'dps',    subRole: 'ranged', isPlayer: false, x: CX - 170, y: CY + 100, tx: CX - 170, ty: CY + 100, debuffs: [], fearTimer: 0, stunTimer: 0, speech: '', speechTimer: 0, bubbleCd: 0.48, seed: 8.8 },
-      { id: 'ranged2', name: '星陨(远)',   role: 'dps',    subRole: 'ranged', isPlayer: false, x: CX,       y: CY + 160, tx: CX,       ty: CY + 160, debuffs: [], fearTimer: 0, stunTimer: 0, speech: '', speechTimer: 0, bubbleCd: 0.60, seed: 9.9 },
-      { id: 'ranged3', name: '穿云(远)',   role: 'dps',    subRole: 'ranged', isPlayer: false, x: CX + 170, y: CY + 100, tx: CX + 170, ty: CY + 100, debuffs: [], fearTimer: 0, stunTimer: 0, speech: '', speechTimer: 0, bubbleCd: 0.72, seed: 11.0 }
+      { id: 'ranged2', name: '星陨(远)',   role: 'dps',    subRole: 'ranged', isPlayer: false, x: CX,       y: CY + 160, tx: CX,       ty: CY + 160, debuffs: [], fearTimer: 0, stunTimer: 0, speech: '', speechTimer: 0, bubbleCd: 0.60, seed: 9.9 }
     ];
+    if (targetRaidSize > 10) {
+      squad.push({ id: 'ranged3', name: '穿云(远)', role: 'dps', subRole: 'ranged', isPlayer: false, x: CX + 170, y: CY + 100, tx: CX + 170, ty: CY + 100, debuffs: [], fearTimer: 0, stunTimer: 0, speech: '', speechTimer: 0, bubbleCd: 0.72, seed: 11.0 });
+    }
     if (cfg.tankCount === 3) {
       squad.push({ id: 'tank3', name: '三坦·壁垒', role: 'tank', subRole: 't3', isPlayer: false, x: CX - 56, y: CY - 148, tx: CX - 56, ty: CY - 148, debuffs: [], fearTimer: 0, stunTimer: 0, speech: '', speechTimer: 0, bubbleCd: 0.75, seed: 12.1 });
+    }
+    // Fill remaining slots cleanly to reach exact 20-man (Hyjal) or 40-man (Onyxia) raid size!
+    if (squad.length < targetRaidSize) {
+      const extraHealNames = ['白鸽(奶)', '灵泉(奶)', '圣谕(奶)', '月露(奶)', '微风(奶)', '翠芽(奶)'];
+      const extraMeleeNames = ['断钢(近)', '血牙(近)', '雷斧(近)', '孤影(近)', '炽刃(近)', '破军(近)', '怒爪(近)', '寒锋(近)', '疾风(近)', '赤霄(近)'];
+      const extraRangedNames = ['冰霜(远)', '暗影(远)', '炎爆(远)', '奥弹(远)', '鹰眼(远)', '星辉(远)', '灼日(远)', '虚空(远)', '月箭(远)', '秘法(远)', '烈焰(远)', '暮星(远)'];
+      const need = targetRaidSize - squad.length;
+      const healTarget = targetRaidSize >= 40 ? 6 : 2;
+      const meleeTarget = targetRaidSize >= 40 ? 10 : 3;
+      let hi = 0, mi = 0, ri = 0;
+      for (let k = 0; k < need; k++) {
+        let role = 'dps', subRole = 'ranged', name = '', anchorIdx = 8 + (ri % 3);
+        if (hi < healTarget) {
+          role = 'healer'; subRole = 'healer';
+          name = extraHealNames[hi % extraHealNames.length];
+          anchorIdx = 3 + (hi % 2);
+          hi++;
+        } else if (mi < meleeTarget) {
+          role = 'dps'; subRole = 'melee';
+          name = extraMeleeNames[mi % extraMeleeNames.length];
+          anchorIdx = 5 + (mi % 3);
+          mi++;
+        } else {
+          role = 'dps'; subRole = 'ranged';
+          name = extraRangedNames[ri % extraRangedNames.length];
+          anchorIdx = 8 + (ri % 3);
+          ri++;
+        }
+        const ring = Math.floor(k / 8) + 1;
+        const ang = (k * 2.39996) + 0.4; // Golden angle spread so extra members never overlap!
+        const spreadR = subRole === 'melee' ? (24 + ring * 14) : (32 + ring * 18);
+        const offX = Math.cos(ang) * spreadR;
+        const offY = Math.sin(ang) * (spreadR * 0.68);
+        const anc = squad[anchorIdx] || squad[1];
+        const sx = anc.x + offX, sy = anc.y + offY;
+        squad.push({
+          id: `extra_${k}`,
+          name,
+          role,
+          subRole,
+          isPlayer: false,
+          isExtraMember: true,
+          extraSlot: k,
+          anchorIdx,
+          offX,
+          offY,
+          x: sx, y: sy, tx: sx, ty: sy,
+          debuffs: [], fearTimer: 0, stunTimer: 0, speech: '', speechTimer: 0,
+          bubbleCd: 0.45 + ((k * 0.23) % 1.4),
+          seed: 13.3 + k * 1.37
+        });
+      }
     }
     if (cfg.rangedTanks) {
       // Council of Thorns: Tanks are Ranged Control/Kiter Tanks (Orange Archmage + Blue Tank Ring)!
@@ -1809,7 +1865,8 @@
       : shooter.role === 'tank' ? '#60a5fa'
       : shooter.role === 'healer' ? '#34d399'
       : shooter.subRole === 'ranged' ? '#fb923c' : '#fb7185';
-    const dmg = shooter.role === 'dps' ? 30 : shooter.role === 'tank' ? 18 : 11;
+    const aiDmgScale = g.squad.length >= 30 ? 0.34 : g.squad.length >= 16 ? 0.56 : 1.0;
+    const dmg = Math.max(4, Math.round((shooter.role === 'dps' ? 30 : shooter.role === 'tank' ? 18 : 11) * aiDmgScale));
     g.bubbles.push({
       x: shooter.x + Math.cos(ang) * 15,
       y: shooter.y + Math.sin(ang) * 15,
@@ -2422,14 +2479,15 @@
     if (ev.warn) showBanner(ev.warn, 3.6);
     maybeTip(ev.type);
 
-    const [p, mt, ot, h1, h2, m1, m2, m3, r1, r2, r3, t3] = g.squad;
+    const [p, mt, ot, h1, h2, m1, m2, m3, r1, r2, r3] = g.squad;
+    const t3 = g.squad.find((u) => u.id === 'tank3') || null;
     const healer = h1, dps1 = m1, dps2 = r1;
     const boss = g.boss;
     const byKey = {
       player: p, tank: mt, offtank: ot,
       heal1: h1, heal2: h2, healer: h1,
       melee1: m1, melee2: m2, melee3: m3, dps1: m1, ally: m2,
-      ranged1: r1, ranged2: r2, ranged3: r3, dps2: r1
+      ranged1: r1, ranged2: r2, ranged3: r3 || r2, dps2: r1
     };
     const resolve = (list) => {
       let arr = list || ['player'];
@@ -2523,8 +2581,8 @@
       VOICE.cue('switch_adds', true);
       // #4 Old Gloomlurker: All 3 waves of Mistforgotten Horrors spawn NEAR BOSS (~135px away) clearly visible;
       // 3T (Scout Tank) immediately grabs them and pulls them AWAY from Boss (~285px out) to stop green AOE healing!
-      const bossTank = (boss.tankSwapped && g.squad[11]) ? g.squad[11] : mt;
-      const scoutTank = (boss.tankSwapped && g.squad[11]) ? mt : (g.squad[11] || mt);
+      const bossTank = (boss.tankSwapped && (g.squad.find((u) => u.id === 'tank3'))) ? (g.squad.find((u) => u.id === 'tank3')) : mt;
+      const scoutTank = (boss.tankSwapped && (g.squad.find((u) => u.id === 'tank3'))) ? mt : ((g.squad.find((u) => u.id === 'tank3')) || mt);
       const awayA = Math.atan2(CY - boss.y, CX - boss.x);
       const wNum = ev.waveNum || 1;
       for (let i = 0; i < ev.count; i++) {
@@ -2739,7 +2797,7 @@
         onFinish: () => {
           g.shake = 7;
           // #4 Old Gloomlurker: Mournful Blow knocks back the CURRENT BOSS TANK ONLY (swapping between MT & T3 so OT keeps holding permanent Mist Lurker!)
-          const swapPartner = (g.cfg.id === 'gloomlurker' && g.squad[11]) ? g.squad[11] : ot;
+          const swapPartner = (g.cfg.id === 'gloomlurker' && (g.squad.find((u) => u.id === 'tank3'))) ? (g.squad.find((u) => u.id === 'tank3')) : ot;
           const hitTank = boss.tankSwapped ? swapPartner : mt;
           const nextTank = boss.tankSwapped ? mt : swapPartner;
           const a = Math.atan2(hitTank.y - boss.y, hitTank.x - boss.x) || Math.PI / 2;
@@ -3475,8 +3533,9 @@
   function positionSquadOptimal(dt, snap = false) {
     const cfg = g.cfg;
     const boss = g.boss;
-    const [, mt, ot, h1, h2, m1, m2, m3, r1, r2, r3, t3] = g.squad;
-    const aiTeam = t3 ? [mt, ot, t3, h1, h2, m1, m2, m3, r1, r2, r3] : [mt, ot, h1, h2, m1, m2, m3, r1, r2, r3];
+    const [, mt, ot, h1, h2, m1, m2, m3, r1, r2, r3] = g.squad;
+    const t3 = g.squad.find((u) => u.id === 'tank3') || null;
+    const aiTeam = g.squad.slice(1);
 
     // Smooth Boss relocation to optimal tank position (faster when kiting out of acid pools!)
     const bdx = boss.tx - boss.x, bdy = boss.ty - boss.y, bd = Math.hypot(bdx, bdy);
@@ -3499,7 +3558,7 @@
     h2.tx = CX + 85;        h2.ty = CY + 120;
     r1.tx = CX - 190;       r1.ty = CY + 100;
     r2.tx = CX;             r2.ty = CY + 165;
-    r3.tx = CX + 190;       r3.ty = CY + 100;
+    if (r3) { r3.tx = CX + 190; r3.ty = CY + 100; }
 
     if (cfg.id === 'bandalar') {
       // Method 01_bandalar.jpg exact 3 shields: MT at 12 o'clock + OT & T3 side-by-side behind melee gathering Treants!
@@ -3989,7 +4048,75 @@
         h2.tx = CX + 38; h2.ty = CY + 96;
         r1.tx = CX - 56; r1.ty = CY + 124;
         r2.tx = CX;      r2.ty = CY + 128;
-        r3.tx = CX + 56; r3.ty = CY + 124;
+        if (r3) { r3.tx = CX + 56; r3.ty = CY + 124; }
+      }
+    } else if (cfg.id === 'onyxia') {
+      // 40-Man Onyxia's Lair Authentic Raid Formation!
+      const nonTanks = aiTeam.filter((u) => u.role !== 'tank');
+      if (g.onyxiaAir) {
+        // P2 Air Phase: All 40 players spread cleanly across the cavern ellipse for 8-yd Fireball safety!
+        mt.tx = CX - 140; mt.ty = CY - 95;
+        ot.tx = CX + 140; ot.ty = CY - 95;
+        if (t3) { t3.tx = CX; t3.ty = CY - 135; }
+        nonTanks.forEach((u, idx) => {
+          const ring = idx % 2;
+          const a = (idx / Math.max(1, nonTanks.length)) * Math.PI * 2 + 0.25;
+          const rx = ring === 0 ? 310 : 195;
+          const ry = ring === 0 ? 175 : 108;
+          u.tx = CX + Math.cos(a) * rx;
+          u.ty = CY + Math.sin(a) * ry;
+        });
+      } else {
+        // P1 & P3 Ground Phase: Tanks pin head at 12 o'clock North Wall; entire 40-man raid splits cleanly onto LEFT & RIGHT flanks (zero head/tail, away from outer egg caves!)
+        tLead.tx = CX;      tLead.ty = CY - 210;
+        tOff.tx  = CX - 38; tOff.ty  = CY - 195;
+        if (t3) { t3.tx = CX + 38; t3.ty = CY - 195; }
+        const melees = nonTanks.filter((u) => u.subRole === 'melee');
+        const casters = nonTanks.filter((u) => u.subRole !== 'melee');
+        melees.forEach((u, idx) => {
+          const side = idx % 2 === 0 ? -1 : 1;
+          const slot = Math.floor(idx / 2);
+          u.tx = boss.x + side * (86 + (slot % 3) * 26);
+          u.ty = boss.y - 18 + Math.floor(slot / 3) * 30 + (slot % 3) * 14;
+        });
+        casters.forEach((u, idx) => {
+          const side = idx % 2 === 0 ? -1 : 1;
+          const slot = Math.floor(idx / 2);
+          const col = slot % 4;
+          const row = Math.floor(slot / 4);
+          u.tx = CX + side * (170 + col * 38);
+          u.ty = CY - 45 + row * 48 + (col % 2) * 16;
+        });
+      }
+    }
+
+    // Position extra 20-man / 40-man raid members cleanly around their role anchors (for non-Onyxia bosses)
+    if (cfg.id !== 'onyxia') {
+      for (const u of aiTeam) {
+        if (!u.isExtraMember) continue;
+        const anc = g.squad[u.anchorIdx] || m1;
+        if (anc) {
+          u.tx = anc.tx + u.offX;
+          u.ty = anc.ty + u.offY;
+        }
+      }
+    }
+
+    // Onyxia Deep Breath: All 39 AI teammates sprint perpendicular out of the diagonal flame corridor!
+    if (cfg.id === 'onyxia' && g.onyxiaBreath) {
+      const ob = g.onyxiaBreath;
+      const dx = ob.ex - ob.sx, dy = ob.ey - ob.sy;
+      const len = Math.hypot(dx, dy) || 1;
+      const nx = -dy / len, ny = dx / len; // Unit normal perpendicular to breath corridor
+      for (const u of aiTeam) {
+        const signedDist = (u.tx - ob.sx) * nx + (u.ty - ob.sy) * ny;
+        const safeMargin = ob.width / 2 + 52;
+        if (Math.abs(signedDist) < safeMargin) {
+          const pushSign = signedDist >= 0 ? 1 : -1;
+          const pushAmt = safeMargin - Math.abs(signedDist) + 28;
+          u.tx += nx * pushSign * pushAmt;
+          u.ty += ny * pushSign * pushAmt;
+        }
       }
     }
 
@@ -4441,8 +4568,9 @@
       u.bubbleCd -= dt;
       if (u.bubbleCd <= 0) {
         const badPoolSlow = (!u.isPlayer && g.raidDpsPenaltyTimer > 0) ? 1.85 : 1.0;
+        const sizeSlow = (!u.isPlayer && g.squad.length >= 30) ? 2.1 : (!u.isPlayer && g.squad.length >= 16) ? 1.45 : 1.0;
         const baseCd = u.isPlayer ? (u.spec === 'melee' ? 0.36 : 0.42) : u.role === 'dps' ? 0.58 : 0.78;
-        u.bubbleCd = baseCd * hasteMult * badPoolSlow;
+        u.bubbleCd = baseCd * hasteMult * badPoolSlow * sizeSlow;
         fireAutoBubble(u);
       }
     }
@@ -4495,7 +4623,7 @@
       g.bossMeleeCd = 1.75 + Math.random() * 0.55;
       const activeTank = (g.cfg.id === 'battalion')
         ? getBattalionTanks(boss.battalionActive, boss.battalionCycle).bossTank
-        : (boss.tankSwapped ? (g.squad[11] || g.squad[2]) : g.squad[1]);
+        : (boss.tankSwapped ? ((g.squad.find((u) => u.id === 'tank3')) || g.squad[2]) : g.squad[1]);
       if (activeTank) {
         const isRangedBoss =
           g.cfg.id === 'kathris' || g.cfg.id === 'anara' || g.cfg.id === 'sylvestris' ||
@@ -4557,7 +4685,7 @@
       if (wp && Math.hypot(g.squad[1].x - wp.x, g.squad[1].y - wp.y) < 48 && gs.wpIdx < gs.waypoints.length - 1) {
         gs.wpIdx++;
       }
-      const spotted = [p, g.squad[1], g.squad[2], g.squad[11]].some((u) => u && Math.hypot(u.x - boss.x, u.y - boss.y) < 215);
+      const spotted = [p, g.squad[1], g.squad[2], (g.squad.find((u) => u.id === 'tank3'))].some((u) => u && Math.hypot(u.x - boss.x, u.y - boss.y) < 215);
       if (spotted) {
         gs.found = true;
         const tr = gs.treeAnchor;
@@ -4968,7 +5096,7 @@
         });
         VOICE.cue('kite_spirit', true);
         showBanner('🐻 P1 第1只【狂暴狗熊】刷出！坦克扛不住只能风筝！赶在第 2 只熊刷出前奶满白熊进 P2！', 4.4);
-        say(g.squad[11] || g.squad[2], '狂暴狗熊扛不住我外圈风筝！全团一边清完骑兵一边赶在第2只熊前奶满白熊进 P2！', 4.8);
+        say((g.squad.find((u) => u.id === 'tank3')) || g.squad[2], '狂暴狗熊扛不住我外圈风筝！全团一边清完骑兵一边赶在第2只熊前奶满白熊进 P2！', 4.8);
       }
       // 7) Second Rampaging Bear at 38.0s if P1 hasn't finished healing White Bear yet!
       if (!mp.bear2Spawned && mp.time >= mp.bear2At) {
@@ -5261,7 +5389,7 @@
         }
       } else if (ad.type === 'claw_druid' && ad.kiteByTank) {
         // Un-tankable Rampaging Bear: chases the Kite Tank smoothly around the outer rim; kills Player if Player gets too close!
-        const kiter = g.squad[11] || g.squad[2] || p;
+        const kiter = (g.squad.find((u) => u.id === 'tank3')) || g.squad[2] || p;
         const dx = kiter.x - ad.x, dy = kiter.y - ad.y, d = Math.hypot(dx, dy);
         const dp = Math.hypot(p.x - ad.x, p.y - ad.y);
         if (ad.zeroTouch && dp < 30) { loseHeart(`被扛不住的【${ad.name}】贴脸拍死！狂暴狗熊只能风筝！`); continue; }
@@ -5275,7 +5403,7 @@
         if (d > 24) { ad.x += (dx / d) * stepSpd * dt; ad.y += (dy / d) * stepSpd * dt; }
       } else if (ad.type === 'mist_horror') {
         // #4 Old Gloomlurker Mistforgotten Horror: spawns near Boss -> 3T (Scout Tank) immediately grabs & pulls it away from Boss (>240px) to stop green AOE healing!
-        const scoutTank = getDesignatedAddTank() || g.squad[11] || g.squad[1];
+        const scoutTank = getDesignatedAddTank() || (g.squad.find((u) => u.id === 'tank3')) || g.squad[1];
         if (!ad.tauntedBy && scoutTank && Math.hypot(scoutTank.x - ad.x, scoutTank.y - ad.y) < 135) {
           ad.tauntedBy = scoutTank;
           g.beams.push({ fromX: scoutTank.x, fromY: scoutTank.y, toX: ad.x, toY: ad.y, color: '#38bdf8', life: 0.55 });
@@ -6728,6 +6856,8 @@
     const dpsListEl = document.getElementById('dpsList');
     const dpsTotalEl = document.getElementById('dpsTotalVal');
     const dpsBreakEl = document.getElementById('dpsBreakdown');
+    const dpsHeadSpan = document.querySelector('#dpsMeterPanel .dps-head span');
+    if (dpsHeadSpan) dpsHeadSpan.textContent = `⚔️ DPS 统计 · ${g.squad.length}人团`;
     if (dpsListEl) {
       const dur = Math.max(1, g.combatTime || g.elapsed || 1);
       const rows = g.squad

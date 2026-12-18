@@ -740,19 +740,20 @@
   function syncHeroes(g, t) {
     var activeIds = {};
     var squad = g.squad || [];
+    var squadScale = squad.length >= 30 ? 0.46 : squad.length >= 16 ? 0.55 : 0.63;
     for (var i = 0; i < squad.length; i++) {
       var u = squad[i];
       var rk = heroRoleKey(u);
       var id = u.id || ('u_' + i);
       activeIds[id] = true;
       var inst = heroPool[id];
-      if (!inst || inst.roleKey !== rk) {
+      var desiredScale = u.isPlayer ? 0.78 : squadScale;
+      if (!inst || inst.roleKey !== rk || Math.abs((inst.scale || 0) - desiredScale) > 0.02) {
         if (inst) actorGroup.remove(inst.group);
         if (!unitTemplates[rk]) continue;
         var grp = new THREE.Group();
         var cl = cloneModel(unitTemplates[rk], u.isPlayer, true);
-        var sc = u.isPlayer ? 0.78 : 0.63;
-        cl.root.scale.set(sc, sc, sc);
+        cl.root.scale.set(desiredScale, desiredScale, desiredScale);
         var outlineMat = null;
         if (u.isPlayer) {
           var outHex = u.spec === 'melee' ? 0x5ce1ff : 0xe09dff;
@@ -780,7 +781,7 @@
           grp.add(outerHalo);
         }
         actorGroup.add(grp);
-        inst = heroPool[id] = { group: grp, model: cl.root, roleKey: rk, parts: cl.parts, outlineMat: outlineMat, lx: toWorldX(u.x), lz: toWorldZ(u.y), facing: 0 };
+        inst = heroPool[id] = { group: grp, model: cl.root, roleKey: rk, scale: desiredScale, parts: cl.parts, outlineMat: outlineMat, lx: toWorldX(u.x), lz: toWorldZ(u.y), facing: 0 };
       }
       var wx = toWorldX(u.x), wz = toWorldZ(u.y);
       var dx = wx - inst.lx, dz = wz - inst.lz;

@@ -976,6 +976,7 @@ window.WOW_RAIDS = [
   {
     id: 'hyjal',
     name: '海加尔峰',
+    raidSize: 20,
     badge: '20人 · 13 Boss',
     eyebrow: 'WORLD OF WARCRAFT · BATTLE FOR MOUNT HYJAL',
     title: '海加尔峰团本机制小游戏',
@@ -987,6 +988,7 @@ window.WOW_RAIDS = [
   {
     id: 'barrow_deeps',
     name: '巴罗深渊（深穴）',
+    raidSize: 10,
     badge: '10人 · 9 Boss',
     eyebrow: 'WORLD OF WARCRAFT · THE BARROW DEEPS',
     title: '巴罗深渊（深穴）团本机制小游戏',
@@ -998,6 +1000,7 @@ window.WOW_RAIDS = [
   {
     id: 'onyxia_lair',
     name: '奥妮克希亚的巢穴',
+    raidSize: 40,
     badge: '40人 · 1 Boss',
     eyebrow: 'WORLD OF WARCRAFT · ONYXIA\'S LAIR (40-MAN)',
     title: '奥妮克希亚的巢穴（40人黑龙）',
